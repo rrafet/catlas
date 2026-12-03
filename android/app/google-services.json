@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "970502685099",
+    "project_id": "catlas-cs310",
+    "storage_bucket": "catlas-cs310.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:970502685099:android:0490b9302464f7270f52ee",
+        "android_client_info": {
+          "package_name": "com.catlasapp.catlas"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDf1mNYhtM8sgrQ0HJcZKGO-Ysilr_Vcg0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
