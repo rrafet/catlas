@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/station.dart';
+import '../../models/station.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -71,12 +71,12 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
     // Only the selected timer(s) start over.
     setState(() {
       if (_refillType != 'Water') {
-        station.foodHours = 0;
-        station.foodBy = 'You · just now';
+        station.lastFoodAt = DateTime.now();
+        station.lastFoodBy = 'You';
       }
       if (_refillType != 'Food') {
-        station.waterHours = 0;
-        station.waterBy = 'You · just now';
+        station.lastWaterAt = DateTime.now();
+        station.lastWaterBy = 'You';
       }
     });
   }

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/cat.dart';
 import '../../data/placeholder_data.dart';
+import '../../models/cat.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -35,9 +35,9 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
     if (cat != null) {
       _nameController.text = cat.name;
       _descriptionController.text = cat.description;
-      _photo = cat.photo;
+      _photo = cat.photoUrl;
       _zone = cat.zone;
-      _colour = cat.colour.isEmpty ? null : cat.colour;
+      _colour = cat.coat.isEmpty ? null : cat.coat;
     }
   }
 
@@ -64,20 +64,21 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
           id: 'NEW-${now.millisecondsSinceEpoch}',
           name: name,
           zone: _zone!,
-          colour: _colour ?? '',
+          coat: _colour ?? '',
           description: description,
-          lastSeen: now,
+          tags: [],
+          photoUrl: _photo!,
+          lastSeenAt: now,
           lastSeenPlace: _zone!,
-          photo: _photo!,
           mapPosition: campusSpots['Campus Centre']!,
         ),
       );
     } else {
       cat.name = name;
       cat.zone = _zone!;
-      cat.colour = _colour ?? '';
+      cat.coat = _colour ?? '';
       cat.description = description;
-      cat.photo = _photo!;
+      cat.photoUrl = _photo!;
     }
     Navigator.pop(context);
   }

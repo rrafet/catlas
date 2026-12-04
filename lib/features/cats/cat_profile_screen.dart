@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/cat.dart';
 import '../../data/session.dart';
+import '../../models/cat.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/cat_photo.dart';
@@ -68,7 +68,7 @@ class _CatProfileScreenState extends State<CatProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CatPhoto(photo: cat.photo, size: photoSize),
+                    CatPhoto(photo: cat.photoUrl, size: photoSize),
                     const SizedBox(height: AppSpacing.large),
                     Text(cat.name, style: AppTextStyles.title),
                     const SizedBox(height: AppSpacing.tiny),
@@ -79,7 +79,9 @@ class _CatProfileScreenState extends State<CatProfileScreen> {
                     ],
                     const SizedBox(height: AppSpacing.medium),
                     Text(
-                      'Last seen ${timeAgo(cat.lastSeen)} near ${cat.lastSeenPlace}.',
+                      cat.lastSeenAt == null
+                          ? 'Not seen yet.'
+                          : 'Last seen ${timeAgo(cat.lastSeenAt!)} near ${cat.lastSeenPlace}.',
                       style: AppTextStyles.body,
                     ),
                   ],

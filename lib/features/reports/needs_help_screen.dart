@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/cat.dart';
 import '../../data/placeholder_data.dart';
-import '../../data/report.dart';
+import '../../models/cat.dart';
+import '../../models/report.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -50,7 +50,7 @@ class _NeedsHelpScreenState extends State<NeedsHelpScreen> {
   Widget build(BuildContext context) {
     // Newest reports first.
     final reports = [...placeholderReports]
-      ..sort((a, b) => b.reportedAt.compareTo(a.reportedAt));
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     return Scaffold(
       body: SafeArea(
@@ -150,14 +150,14 @@ class _ReportCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      timeAgo(report.reportedAt),
+                      timeAgo(report.createdAt),
                       style: AppTextStyles.itemSubtitle,
                     ),
                   ],
                 ),
               ),
               const SizedBox(width: AppSpacing.medium),
-              CatPhoto(photo: report.photo, size: AppSpacing.thumbnail),
+              CatPhoto(photo: report.photoUrl, size: AppSpacing.thumbnail),
             ],
           ),
         ),

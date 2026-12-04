@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/cat.dart';
 import '../../data/placeholder_data.dart';
-import '../../data/report.dart';
+import '../../models/cat.dart';
+import '../../models/report.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/cat_photo.dart';
@@ -86,7 +86,7 @@ class ReportDetailScreen extends StatelessWidget {
                     const SizedBox(height: AppSpacing.small),
                     Text(report.summary, style: AppTextStyles.heading),
                     const SizedBox(height: AppSpacing.medium),
-                    CatPhoto(photo: report.photo, size: photoSize),
+                    CatPhoto(photo: report.photoUrl, size: photoSize),
                     const SizedBox(height: AppSpacing.medium),
                     // Details
                     _DetailRow(
@@ -105,7 +105,7 @@ class ReportDetailScreen extends StatelessWidget {
                     _DetailRow(label: 'PLACE', value: report.place),
                     _DetailRow(
                       label: 'REPORTED',
-                      value: timeAgo(report.reportedAt),
+                      value: timeAgo(report.createdAt),
                     ),
                     const SizedBox(height: AppSpacing.medium),
                     const Text('DESCRIPTION', style: AppTextStyles.label),

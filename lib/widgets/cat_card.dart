@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../data/cat.dart';
+import '../models/cat.dart';
 import '../theme/app_spacing.dart';
 import '../theme/app_text_styles.dart';
 import 'cat_photo.dart';
@@ -32,7 +32,7 @@ class CatCard extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.tiny),
                     Text(
-                      '${cat.zone} · Seen ${timeAgo(cat.lastSeen)}',
+                      '${cat.zone} · ${cat.seenText}',
                       style: AppTextStyles.itemSubtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -41,7 +41,7 @@ class CatCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: AppSpacing.medium),
-              CatPhoto(photo: cat.photo, size: AppSpacing.thumbnail),
+              CatPhoto(photo: cat.photoUrl, size: AppSpacing.thumbnail),
             ],
           ),
         ),

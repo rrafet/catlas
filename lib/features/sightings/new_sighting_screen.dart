@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/cat.dart';
 import '../../data/placeholder_data.dart';
+import '../../models/cat.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -42,7 +42,7 @@ class _NewSightingScreenState extends State<NewSightingScreen> {
           children: [
             for (final cat in placeholderCats)
               ListTile(
-                leading: CatPhoto(photo: cat.photo, size: 40),
+                leading: CatPhoto(photo: cat.photoUrl, size: 40),
                 title: Text(cat.name, style: AppTextStyles.itemTitle),
                 subtitle: Text(cat.zone, style: AppTextStyles.itemSubtitle),
                 onTap: () => Navigator.pop(context, cat),
@@ -91,8 +91,9 @@ class _NewSightingScreenState extends State<NewSightingScreen> {
 
     final cat = _cat;
     // An older sighting must not replace a newer one.
-    if (cat != null && _time.isAfter(cat.lastSeen)) {
-      cat.lastSeen = _time;
+    final lastSeenAt = cat?.lastSeenAt;
+    if (cat != null && (lastSeenAt == null || _time.isAfter(lastSeenAt))) {
+      cat.lastSeenAt = _time;
       cat.lastSeenPlace = _location!;
       cat.mapPosition = campusSpots[_location]!;
     }
@@ -132,7 +133,7 @@ class _NewSightingScreenState extends State<NewSightingScreen> {
                     Row(
                       children: [
                         if (cat != null) ...[
-                          CatPhoto(photo: cat.photo, size: 40),
+                          CatPhoto(photo: cat.photoUrl, size: 40),
                           const SizedBox(width: AppSpacing.medium),
                         ],
                         Expanded(

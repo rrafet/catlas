@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/cat.dart';
 import '../../data/placeholder_data.dart';
+import '../../models/cat.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_text_field.dart';
@@ -51,7 +51,7 @@ class _ReportCatScreenState extends State<ReportCatScreen> {
           children: [
             for (final cat in placeholderCats)
               ListTile(
-                leading: CatPhoto(photo: cat.photo, size: 40),
+                leading: CatPhoto(photo: cat.photoUrl, size: 40),
                 title: Text(cat.name, style: AppTextStyles.itemTitle),
                 subtitle: Text(cat.zone, style: AppTextStyles.itemSubtitle),
                 onTap: () => Navigator.pop(context, cat),

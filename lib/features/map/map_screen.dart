@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/cat.dart';
 import '../../data/placeholder_data.dart';
+import '../../models/cat.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -40,14 +40,14 @@ class MapScreen extends StatelessWidget {
                 Text(cat.name, style: AppTextStyles.heading),
                 const SizedBox(height: AppSpacing.tiny),
                 Text(
-                  '${cat.zone} · Seen ${timeAgo(cat.lastSeen)}',
+                  '${cat.zone} · ${cat.seenText}',
                   style: AppTextStyles.itemSubtitle,
                 ),
               ],
             ),
           ),
           const SizedBox(width: AppSpacing.medium),
-          CatPhoto(photo: cat.photo, size: AppSpacing.thumbnail),
+          CatPhoto(photo: cat.photoUrl, size: AppSpacing.thumbnail),
         ],
       ),
     );
@@ -94,19 +94,20 @@ class MapScreen extends StatelessWidget {
                       ),
                     ),
                   for (final cat in placeholderCats)
-                    MapMarker(
-                      position: cat.mapPosition,
-                      child: GestureDetector(
-                        onTap: () => _showCat(context, cat),
-                        child: CircleAvatar(
-                          radius: 18,
-                          backgroundColor: AppColors.textPrimary,
-                          child: ClipOval(
-                            child: CatPhoto(photo: cat.photo, size: 32),
+                    if (cat.mapPosition != null)
+                      MapMarker(
+                        position: cat.mapPosition!,
+                        child: GestureDetector(
+                          onTap: () => _showCat(context, cat),
+                          child: CircleAvatar(
+                            radius: 18,
+                            backgroundColor: AppColors.textPrimary,
+                            child: ClipOval(
+                              child: CatPhoto(photo: cat.photoUrl, size: 32),
+                            ),
                           ),
                         ),
                       ),
-                    ),
                 ],
               ),
             ),

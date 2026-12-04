@@ -20,7 +20,9 @@ class CatPhoto extends StatelessWidget {
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppSpacing.radius),
-      child: photo.startsWith('http')
+      child: photo.isEmpty
+          ? fallback
+          : photo.startsWith('http')
           ? Image.network(
               photo,
               width: size,

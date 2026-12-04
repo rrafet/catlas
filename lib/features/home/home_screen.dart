@@ -2,11 +2,11 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/cat.dart';
 import '../../data/placeholder_data.dart';
-import '../../data/report.dart';
 import '../../data/session.dart';
-import '../../data/station.dart';
+import '../../models/cat.dart';
+import '../../models/report.dart';
+import '../../models/station.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -66,7 +66,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ).compareTo(max(a.foodHours, a.waterHours)),
       );
     final cats = [...placeholderCats]
-      ..sort((a, b) => b.lastSeen.compareTo(a.lastSeen));
+      ..sort(
+        (a, b) => (b.lastSeenAt ?? DateTime(0)).compareTo(
+          a.lastSeenAt ?? DateTime(0),
+        ),
+      );
 
     return Scaffold(
       body: SafeArea(
@@ -144,7 +148,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       itemBuilder: (context, index) => GestureDetector(
                         onTap: () => _open(CatProfileScreen(cat: cats[index])),
                         child: CatPhoto(
-                          photo: cats[index].photo,
+                          photo: cats[index].photoUrl,
                           size: AppSpacing.photoTile,
                         ),
                       ),
@@ -200,43 +204,46 @@ class _ReportRow extends StatelessWidget {
         InkWell(
           onTap: onTap,
           child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: AppSpacing.small),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        const CircleAvatar(
-                          radius: 4,
-                          backgroundColor: AppColors.needsHelp,
-                        ),
-                        const SizedBox(width: AppSpacing.small),
-                        Expanded(
-                          child: Text(
-                            report.catName ?? 'Unlisted cat',
-                            style: AppTextStyles.itemTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.small),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const CircleAvatar(
+                            radius: 4,
+                            backgroundColor: AppColors.needsHelp,
                           ),
-                        ),
-                      ],
-                    ),
-                    Text(
-                      '${report.summary} · ${report.place} · '
-                      '${timeAgo(report.reportedAt)}',
-                      style: AppTextStyles.itemSubtitle,
-                    ),
-                  ],
+                          const SizedBox(width: AppSpacing.small),
+                          Expanded(
+                            child: Text(
+                              report.catName ?? 'Unlisted cat',
+                              style: AppTextStyles.itemTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        '${report.summary} · ${report.place} · '
+                        '${timeAgo(report.createdAt)}',
+                        style: AppTextStyles.itemSubtitle,
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              const SizedBox(width: AppSpacing.medium),
-              CatPhoto(photo: report.photo, size: AppSpacing.smallThumbnail),
-            ],
+                const SizedBox(width: AppSpacing.medium),
+                CatPhoto(
+                  photo: report.photoUrl,
+                  size: AppSpacing.smallThumbnail,
+                ),
+              ],
+            ),
           ),
-        ),
         ),
         const Divider(),
       ],
