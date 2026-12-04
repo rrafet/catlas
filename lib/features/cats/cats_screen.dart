@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/cat_lists.dart';
 import '../../data/placeholder_data.dart';
 import '../../data/session.dart';
 import '../../models/cat.dart';

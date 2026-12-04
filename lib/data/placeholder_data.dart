@@ -16,17 +16,6 @@ const Map<String, Offset> campusSpots = {
   'SL': Offset(0.06, 0.82),
 };
 
-const List<String> catZones = ['FENS', 'FASS', 'Library', 'Dorms'];
-
-const List<String> catColours = [
-  'Tabby',
-  'Ginger',
-  'Black',
-  'White',
-  'Calico',
-  'Grey',
-];
-
 final DateTime _now = DateTime.now();
 
 final List<Cat> placeholderCats = [

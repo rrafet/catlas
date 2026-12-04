@@ -1,0 +1,45 @@
+const List<String> catZones = [
+  'A Dorms',
+  'B Dorms',
+  'Communication Center',
+  'Faculty Housing',
+  'FASS',
+  'FENS',
+  'FMAN',
+  'IC',
+  'Köpüklü',
+  'Lake',
+  'Medline',
+  'Piazza',
+  'Pizza Bulls',
+  'Post Office',
+  'SGM',
+  'SL',
+  'SUSAM',
+  'UC',
+];
+
+const List<String> catCoats = [
+  'Black',
+  'Calico',
+  'Grey',
+  'Grey with White',
+  'Orange Tabby',
+  'Orange Tabby with White',
+  'Tabby',
+  'Tabby with White',
+  'Tortoiseshell',
+  'Tuxedo',
+  'White',
+];
+
+const List<String> catTags = [
+  'Kitten',
+  'Sick',
+  'Pregnant',
+  'Gave Birth',
+  'Aggressive',
+  'Needs Neutering',
+  'Adoption Pending',
+  'New Arrival',
+];

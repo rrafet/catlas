@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/cat_lists.dart';
 import '../../data/placeholder_data.dart';
 import '../../models/cat.dart';
 import '../../theme/app_colors.dart';
@@ -36,8 +37,8 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
       _nameController.text = cat.name;
       _descriptionController.text = cat.description;
       _photo = cat.photoUrl;
-      _zone = cat.zone;
-      _colour = cat.coat.isEmpty ? null : cat.coat;
+      _zone = catZones.contains(cat.zone) ? cat.zone : null;
+      _colour = catCoats.contains(cat.coat) ? cat.coat : null;
     }
   }
 
@@ -190,7 +191,7 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
                             child: _Dropdown(
                               label: 'COLOUR',
                               value: _colour,
-                              options: catColours,
+                              options: catCoats,
                               onChanged: (value) => _colour = value,
                             ),
                           ),
@@ -249,7 +250,10 @@ class _Dropdown extends StatelessWidget {
           hint: const Text('Choose', style: AppTextStyles.itemSubtitle),
           items: [
             for (final option in options)
-              DropdownMenuItem(value: option, child: Text(option)),
+              DropdownMenuItem(
+                value: option,
+                child: Text(option, overflow: TextOverflow.ellipsis),
+              ),
           ],
           onChanged: onChanged,
           validator: validator,
