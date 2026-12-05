@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../data/session.dart';
 import '../../data/validators.dart';
+import '../../providers/auth_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_text_field.dart';
@@ -23,6 +24,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
   final _confirmFieldKey = GlobalKey<FormFieldState<String>>();
+  bool _isLoading = false;
 
   @override
   void dispose() {
@@ -33,9 +35,22 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
-  void _submit() {
+  Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    signedInEmail = _emailController.text.trim();
+    setState(() => _isLoading = true);
+    final error = await context.read<AuthProvider>().signUp(
+      _nameController.text.trim(),
+      _emailController.text.trim(),
+      _passwordController.text,
+    );
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
     Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => const JoinScreen()),
@@ -111,7 +126,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 ),
                 const SizedBox(height: AppSpacing.large),
                 // Action
-                PrimaryButton(label: 'Create account', onPressed: _submit),
+                PrimaryButton(
+                  label: 'Create account',
+                  onPressed: _submit,
+                  isLoading: _isLoading,
+                ),
                 const SizedBox(height: AppSpacing.medium),
                 // Footer
                 Wrap(

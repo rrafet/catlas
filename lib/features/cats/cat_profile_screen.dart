@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../data/session.dart';
 import '../../models/cat.dart';
+import '../../providers/auth_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/cat_photo.dart';
@@ -53,7 +54,8 @@ class _CatProfileScreenState extends State<CatProfileScreen> {
     return Scaffold(
       appBar: AppBar(
         actions: [
-          if (isAdmin) TextButton(onPressed: _edit, child: const Text('Edit')),
+          if (context.watch<AuthProvider>().isAdmin)
+            TextButton(onPressed: _edit, child: const Text('Edit')),
         ],
         actionsPadding: const EdgeInsets.only(right: AppSpacing.small),
       ),

@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/main_shell.dart';
 import '../../data/placeholder_data.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -31,11 +30,7 @@ class _JoinScreenState extends State<JoinScreen> {
       setState(() => _showError = true);
       return;
     }
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const MainShell()),
-      (route) => false,
-    );
+    Navigator.popUntil(context, (route) => route.isFirst);
   }
 
   @override

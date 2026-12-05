@@ -1,12 +1,13 @@
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../data/placeholder_data.dart';
-import '../../data/session.dart';
 import '../../models/cat.dart';
 import '../../models/report.dart';
 import '../../models/station.dart';
+import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -58,6 +59,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final firstName = context.watch<AuthProvider>().firstName;
     final stations = [...placeholderStations]
       ..sort(
         (a, b) => max(
@@ -94,16 +96,16 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: CircleAvatar(
                           backgroundColor: AppColors.divider,
                           foregroundColor: AppColors.textPrimary,
-                          child: displayName.isEmpty
+                          child: firstName.isEmpty
                               ? const Icon(Icons.person_outline, size: 20)
-                              : Text(displayName[0]),
+                              : Text(firstName[0]),
                         ),
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.medium),
                   Text(
-                    displayName.isEmpty ? 'Hello.' : 'Hello, $displayName.',
+                    firstName.isEmpty ? 'Hello.' : 'Hello, $firstName.',
                     style: AppTextStyles.title,
                   ),
                   const SizedBox(height: AppSpacing.large),

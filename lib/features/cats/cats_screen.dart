@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../data/cat_lists.dart';
-import '../../data/session.dart';
 import '../../models/cat.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/cat_provider.dart';
 import '../../services/settings_service.dart';
 import '../../theme/app_colors.dart';
@@ -106,6 +106,7 @@ class _CatsScreenState extends State<CatsScreen> {
   @override
   Widget build(BuildContext context) {
     final catProvider = context.watch<CatProvider>();
+    final isAdmin = context.watch<AuthProvider>().isAdmin;
     final visibleCats = _visibleCats(catProvider.cats);
     return Scaffold(
       body: SafeArea(

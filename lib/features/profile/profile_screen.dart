@@ -1,26 +1,25 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../data/placeholder_data.dart';
-import '../../data/session.dart';
+import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
-import '../auth/landing_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  void _logOut(BuildContext context) {
-    signedInEmail = '';
-    Navigator.pushAndRemoveUntil(
-      context,
-      MaterialPageRoute(builder: (context) => const LandingScreen()),
-      (route) => false,
-    );
+  Future<void> _logOut(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    await context.read<AuthProvider>().signOut();
+    navigator.popUntil((route) => route.isFirst);
   }
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    final displayName = auth.user?.displayName ?? '';
     return Scaffold(
       appBar: AppBar(),
       body: SafeArea(
@@ -54,12 +53,18 @@ class ProfileScreen extends StatelessWidget {
                         style: AppTextStyles.title,
                       ),
                       const SizedBox(height: AppSpacing.tiny),
-                      Text(signedInEmail, style: AppTextStyles.itemSubtitle),
+                      Text(
+                        auth.user?.email ?? '',
+                        style: AppTextStyles.itemSubtitle,
+                      ),
                       const SizedBox(height: AppSpacing.large),
                       // Details
                       const Divider(),
                       const _InfoRow(label: 'Organization', value: orgName),
-                      _InfoRow(label: 'Role', value: role),
+                      _InfoRow(
+                        label: 'Role',
+                        value: auth.isAdmin ? 'Admin' : 'Member',
+                      ),
                       const _InfoRow(label: 'Join code', value: joinCode),
                     ],
                   ),
