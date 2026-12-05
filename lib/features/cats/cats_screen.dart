@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../data/cat_lists.dart';
-import '../../data/placeholder_data.dart';
 import '../../data/session.dart';
 import '../../models/cat.dart';
+import '../../providers/cat_provider.dart';
+import '../../services/settings_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -39,48 +41,72 @@ class CatsScreen extends StatefulWidget {
 }
 
 class _CatsScreenState extends State<CatsScreen> {
+  final _settings = SettingsService();
   String _query = '';
   String _selectedZone = 'All';
 
-  List<Cat> get _visibleCats {
+  @override
+  void initState() {
+    super.initState();
+    _loadZone();
+  }
+
+  Future<void> _loadZone() async {
+    final zone = await _settings.loadZone();
+    if (!mounted || zone == null || !catZones.contains(zone)) return;
+    setState(() => _selectedZone = zone);
+  }
+
+  void _selectZone(String zone) {
+    setState(() => _selectedZone = zone);
+    _settings.saveZone(zone);
+  }
+
+  List<Cat> _visibleCats(List<Cat> cats) {
     final query = _normalize(_query);
-    return placeholderCats
+    return cats
         .where((cat) => _selectedZone == 'All' || cat.zone == _selectedZone)
         .where((cat) => _normalize(cat.name).contains(query))
         .toList();
   }
 
-  void _removeCat(Cat cat) {
-    setState(() => placeholderCats.remove(cat));
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text('${cat.name} removed')));
+  Future<void> _removeCat(Cat cat) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await context.read<CatProvider>().deleteCat(cat);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('${cat.name} removed')));
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Could not remove ${cat.name}. Try again.')),
+        );
+    }
   }
 
-  Future<void> _openProfile(Cat cat) async {
-    await Navigator.push(
+  void _openProfile(Cat cat) {
+    Navigator.push(
       context,
       MaterialPageRoute(builder: (context) => CatProfileScreen(cat: cat)),
     );
-    if (!mounted) return;
-    setState(() {});
   }
 
-  Future<void> _addCat() async {
-    await Navigator.push(
+  void _addCat() {
+    Navigator.push(
       context,
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (context) => const AddEditCatScreen(),
       ),
     );
-    if (!mounted) return;
-    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    final visibleCats = _visibleCats;
+    final catProvider = context.watch<CatProvider>();
+    final visibleCats = _visibleCats(catProvider.cats);
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -108,35 +134,42 @@ class _CatsScreenState extends State<CatsScreen> {
             ),
             const SizedBox(height: AppSpacing.large),
             // Zones
-            Wrap(
-              spacing: AppSpacing.medium,
-              runSpacing: AppSpacing.small,
-              children: [
-                for (final zone in ['All', ...catZones])
-                  _ZoneTab(
-                    label: zone,
-                    selected: zone == _selectedZone,
-                    onTap: () => setState(() => _selectedZone = zone),
-                  ),
-              ],
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                spacing: AppSpacing.medium,
+                children: [
+                  for (final zone in ['All', ...catZones])
+                    _ZoneTab(
+                      label: zone,
+                      selected: zone == _selectedZone,
+                      onTap: () => _selectZone(zone),
+                    ),
+                ],
+              ),
             ),
             const SizedBox(height: AppSpacing.large),
-            Text(
-              visibleCats.length == 1 ? '1 cat' : '${visibleCats.length} cats',
-              style: AppTextStyles.itemSubtitle,
-            ),
-            const SizedBox(height: AppSpacing.small),
             // List
-            if (visibleCats.isEmpty)
+            if (catProvider.isLoading)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: AppSpacing.large),
-                child: Center(
-                  child: Text(
-                    'No cats found',
-                    style: AppTextStyles.itemSubtitle,
-                  ),
-                ),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (catProvider.error != null)
+              _Message(text: catProvider.error!)
+            else if (catProvider.cats.isEmpty)
+              const _Message(text: 'No cats yet.')
+            else if (visibleCats.isEmpty)
+              const _Message(text: 'No cats found')
+            else ...[
+              Text(
+                visibleCats.length == 1
+                    ? '1 cat'
+                    : '${visibleCats.length} cats',
+                style: AppTextStyles.itemSubtitle,
               ),
+              const SizedBox(height: AppSpacing.small),
+            ],
             for (final cat in visibleCats)
               Dismissible(
                 key: ValueKey(cat.id),
@@ -148,6 +181,26 @@ class _CatsScreenState extends State<CatsScreen> {
                 child: CatCard(cat: cat, onTap: () => _openProfile(cat)),
               ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.large),
+      child: Center(
+        child: Text(
+          text,
+          style: AppTextStyles.itemSubtitle,
+          textAlign: TextAlign.center,
         ),
       ),
     );

@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../data/cat_lists.dart';
-import '../../data/placeholder_data.dart';
 import '../../models/cat.dart';
+import '../../providers/cat_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_text_field.dart';
-import '../../widgets/photo_box.dart';
+import '../../widgets/cat_photo.dart';
 import '../../widgets/primary_button.dart';
 
 class AddEditCatScreen extends StatefulWidget {
@@ -23,11 +24,11 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
+  final _photoController = TextEditingController();
 
-  String? _photo;
   String? _zone;
   String? _colour;
-  bool _submitted = false;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -36,7 +37,7 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
     if (cat != null) {
       _nameController.text = cat.name;
       _descriptionController.text = cat.description;
-      _photo = cat.photoUrl;
+      _photoController.text = cat.photoUrl;
       _zone = catZones.contains(cat.zone) ? cat.zone : null;
       _colour = catCoats.contains(cat.coat) ? cat.coat : null;
     }
@@ -46,42 +47,53 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
   void dispose() {
     _nameController.dispose();
     _descriptionController.dispose();
+    _photoController.dispose();
     super.dispose();
   }
 
-  void _save() {
-    setState(() => _submitted = true);
-    final fieldsValid = _formKey.currentState!.validate();
-    if (!fieldsValid || _photo == null) return;
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
 
-    final name = _nameController.text.trim();
-    final description = _descriptionController.text.trim();
-    final now = DateTime.now();
-    final cat = widget.cat;
+    final oldCat = widget.cat;
+    final cat = Cat(
+      id: oldCat?.id ?? '',
+      name: _nameController.text.trim(),
+      zone: _zone!,
+      coat: _colour ?? '',
+      description: _descriptionController.text.trim(),
+      tags: oldCat?.tags ?? [],
+      photoUrl: _photoController.text.trim(),
+      lastSeenAt: oldCat?.lastSeenAt,
+      lastSeenPlace: oldCat?.lastSeenPlace,
+      mapPosition: oldCat?.mapPosition,
+    );
 
-    if (cat == null) {
-      placeholderCats.add(
-        Cat(
-          id: 'NEW-${now.millisecondsSinceEpoch}',
-          name: name,
-          zone: _zone!,
-          coat: _colour ?? '',
-          description: description,
-          tags: [],
-          photoUrl: _photo!,
-          lastSeenAt: now,
-          lastSeenPlace: _zone!,
-          mapPosition: campusSpots['Campus Centre']!,
-        ),
+    final provider = context.read<CatProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isSaving = true);
+    try {
+      if (oldCat == null) {
+        await provider.addCat(cat);
+      } else {
+        await provider.updateCat(cat);
+        // The open profile still holds the old object.
+        oldCat
+          ..name = cat.name
+          ..zone = cat.zone
+          ..coat = cat.coat
+          ..description = cat.description
+          ..photoUrl = cat.photoUrl;
+      }
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text('${cat.name} saved')));
+      Navigator.pop(context);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not save the cat. Try again.')),
       );
-    } else {
-      cat.name = name;
-      cat.zone = _zone!;
-      cat.coat = _colour ?? '';
-      cat.description = description;
-      cat.photoUrl = _photo!;
     }
-    Navigator.pop(context);
   }
 
   Future<void> _remove(Cat cat) async {
@@ -108,8 +120,22 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    placeholderCats.remove(cat);
-    Navigator.popUntil(context, (route) => route.isFirst);
+
+    final provider = context.read<CatProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _isSaving = true);
+    try {
+      await provider.deleteCat(cat);
+      if (!mounted) return;
+      messenger.showSnackBar(SnackBar(content: Text('${cat.name} removed')));
+      Navigator.popUntil(context, (route) => route.isFirst);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not remove ${cat.name}. Try again.')),
+      );
+    }
   }
 
   @override
@@ -121,7 +147,7 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
         actions: [
           if (cat != null)
             TextButton(
-              onPressed: () => _remove(cat),
+              onPressed: _isSaving ? null : () => _remove(cat),
               child: const Text(
                 'Remove from directory',
                 style: TextStyle(
@@ -155,13 +181,29 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
                       ),
                       const SizedBox(height: AppSpacing.large),
                       // Photo
-                      PhotoBox(
-                        photo: _photo,
-                        showError: _submitted && _photo == null,
-                        onAdd: () => setState(
-                          () => _photo = 'assets/images/cats/SU-008.jpg',
+                      if (_photoController.text.trim().startsWith('http')) ...[
+                        AspectRatio(
+                          aspectRatio: 2,
+                          child: CatPhoto(
+                            photo: _photoController.text.trim(),
+                            size: AppSpacing.photoTile,
+                          ),
                         ),
-                        onRemove: () => setState(() => _photo = null),
+                        const SizedBox(height: AppSpacing.medium),
+                      ],
+                      AppTextField(
+                        label: 'Photo URL',
+                        controller: _photoController,
+                        keyboardType: TextInputType.url,
+                        helperText: 'Optional',
+                        onChanged: (_) => setState(() {}),
+                        validator: (value) {
+                          final url = (value ?? '').trim();
+                          if (url.isEmpty || url.startsWith('http')) {
+                            return null;
+                          }
+                          return 'Enter a link that starts with http.';
+                        },
                       ),
                       const SizedBox(height: AppSpacing.large),
                       // Fields
@@ -211,7 +253,11 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
               // Action
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.pagePadding),
-                child: PrimaryButton(label: 'Save', onPressed: _save),
+                child: PrimaryButton(
+                  label: 'Save',
+                  onPressed: _save,
+                  isLoading: _isSaving,
+                ),
               ),
             ],
           ),
