@@ -34,6 +34,9 @@ class ReportProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  Future<void> resolveReport(Report report, String resolvedBy) =>
+      _service.resolveReport(report.id, resolvedBy);
+
   @override
   void dispose() {
     _subscription.cancel();
