@@ -22,6 +22,10 @@ class ReportService {
         );
   }
 
+  Future<void> addReport(Report report) async {
+    await _reports.add(report.toMap());
+  }
+
   // Marks a report as resolved. It then drops out of watchOpenReports.
   Future<void> resolveReport(String id, String resolvedBy) async {
     await _reports.doc(id).update({
