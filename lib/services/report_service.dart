@@ -21,4 +21,13 @@ class ReportService {
                 ..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
         );
   }
+
+  // Marks a report as resolved. It then drops out of watchOpenReports.
+  Future<void> resolveReport(String id, String resolvedBy) async {
+    await _reports.doc(id).update({
+      'status': 'resolved',
+      'resolvedAt': FieldValue.serverTimestamp(),
+      'resolvedBy': resolvedBy,
+    });
+  }
 }
