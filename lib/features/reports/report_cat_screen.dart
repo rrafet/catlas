@@ -2,7 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/cat.dart';
+import '../../models/report.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/cat_provider.dart';
+import '../../providers/report_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_text_field.dart';
@@ -29,6 +32,7 @@ class _ReportCatScreenState extends State<ReportCatScreen> {
   Cat? _cat;
   String? _location;
   bool _submitted = false;
+  bool _isSending = false;
 
   @override
   void initState() {
@@ -86,11 +90,53 @@ class _ReportCatScreenState extends State<ReportCatScreen> {
     }
   }
 
-  void _send() {
+  // A short title for the report list: the first sentence of the
+  // description, cut to 40 characters.
+  String _summaryFrom(String description) {
+    final firstSentence = description.split(RegExp(r'[.!?\n]')).first.trim();
+    if (firstSentence.length <= 40) return firstSentence;
+    return '${firstSentence.substring(0, 40).trim()}…';
+  }
+
+  Future<void> _send() async {
+    if (_isSending) return;
     setState(() => _submitted = true);
     final descriptionValid = _formKey.currentState!.validate();
-    if (descriptionValid && _hasPhoto && _location != null) {
+    if (!descriptionValid || !_hasPhoto || _location == null) return;
+
+    final description = _descriptionController.text.trim();
+    final report = Report(
+      id: '',
+      catId: _cat?.id,
+      catName: _cat?.name,
+      summary: _summaryFrom(description),
+      description: description,
+      place: _location!,
+      // No photo upload yet, so a linked cat's photo is used instead.
+      photoUrl: _cat?.photoUrl ?? '',
+      status: 'open',
+      authorUid: context.read<AuthProvider>().user!.uid,
+      createdAt: DateTime.now(),
+      resolvedAt: null,
+      resolvedBy: null,
+    );
+
+    setState(() => _isSending = true);
+    try {
+      await context.read<ReportProvider>().addReport(report);
+      if (!mounted) return;
       _showSentDialog();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not send the report. Try again.'),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _isSending = false);
     }
   }
 
@@ -183,7 +229,10 @@ class _ReportCatScreenState extends State<ReportCatScreen> {
               // Action
               Padding(
                 padding: const EdgeInsets.all(AppSpacing.pagePadding),
-                child: PrimaryButton(label: 'Send report', onPressed: _send),
+                child: PrimaryButton(
+                  label: _isSending ? 'Sending…' : 'Send report',
+                  onPressed: _send,
+                ),
               ),
             ],
           ),
