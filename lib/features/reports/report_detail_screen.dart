@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../data/placeholder_data.dart';
 import '../../models/cat.dart';
 import '../../models/report.dart';
+import '../../providers/cat_provider.dart';
+import '../../providers/report_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/cat_photo.dart';
@@ -14,10 +16,19 @@ class ReportDetailScreen extends StatelessWidget {
 
   final Report report;
 
+  // The latest version of this report from Firestore, or null once it is
+  // no longer open (resolved by someone else, for example).
+  Report? _liveReport(List<Report> reports) {
+    for (final other in reports) {
+      if (other.id == report.id) return other;
+    }
+    return null;
+  }
+
   // The listed cat this report is about, or null for an unlisted cat.
-  Cat? get _linkedCat {
-    for (final cat in placeholderCats) {
-      if (cat.name == report.catName) return cat;
+  Cat? _linkedCat(List<Cat> cats) {
+    for (final cat in cats) {
+      if (cat.id == report.catId) return cat;
     }
     return null;
   }
@@ -61,7 +72,25 @@ class ReportDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cat = _linkedCat;
+    final reportProvider = context.watch<ReportProvider>();
+
+    if (reportProvider.isLoading) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (reportProvider.error != null) {
+      return _MessageScaffold(text: reportProvider.error!);
+    }
+    final report = _liveReport(reportProvider.reports);
+    if (report == null) {
+      return const _MessageScaffold(
+        text: 'This report is no longer open. It may have been resolved.',
+      );
+    }
+
+    final cat = _linkedCat(context.watch<CatProvider>().cats);
     final photoSize =
         MediaQuery.sizeOf(context).width - AppSpacing.pagePadding * 2;
 
@@ -125,6 +154,29 @@ class ReportDetailScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageScaffold extends StatelessWidget {
+  const _MessageScaffold({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.pagePadding),
+          child: Text(
+            text,
+            style: AppTextStyles.itemSubtitle,
+            textAlign: TextAlign.center,
+          ),
         ),
       ),
     );
