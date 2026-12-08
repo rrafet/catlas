@@ -34,6 +34,8 @@ class ReportProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  Future<void> addReport(Report report) => _service.addReport(report);
+
   Future<void> resolveReport(Report report, String resolvedBy) =>
       _service.resolveReport(report.id, resolvedBy);
 
