@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/cat.dart';
 import '../../models/report.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/cat_provider.dart';
 import '../../providers/report_provider.dart';
 import '../../theme/app_spacing.dart';
@@ -33,7 +34,7 @@ class ReportDetailScreen extends StatelessWidget {
     return null;
   }
 
-  Future<void> _confirmResolve(BuildContext context) async {
+  Future<void> _confirmResolve(BuildContext context, String uid) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -66,8 +67,25 @@ class ReportDetailScreen extends StatelessWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
-    // Tell the Needs Help list which report to remove.
-    Navigator.pop(context, true);
+    // Taken before leaving the screen, so the SnackBar can still be shown.
+    final messenger = ScaffoldMessenger.of(context);
+    final reports = context.read<ReportProvider>();
+    Navigator.pop(context);
+
+    try {
+      await reports.resolveReport(report, uid);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Report resolved')));
+    } catch (_) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not resolve the report. Try again.'),
+          ),
+        );
+    }
   }
 
   @override
@@ -91,6 +109,11 @@ class ReportDetailScreen extends StatelessWidget {
     }
 
     final cat = _linkedCat(context.watch<CatProvider>().cats);
+    // Only the person who reported it or an admin can resolve a report.
+    final auth = context.watch<AuthProvider>();
+    final uid = auth.user?.uid;
+    final canResolve =
+        uid != null && (uid == report.authorUid || auth.isAdmin);
     final photoSize =
         MediaQuery.sizeOf(context).width - AppSpacing.pagePadding * 2;
 
@@ -148,10 +171,17 @@ class ReportDetailScreen extends StatelessWidget {
             // Action
             Padding(
               padding: const EdgeInsets.all(AppSpacing.pagePadding),
-              child: PrimaryButton(
-                label: 'Mark as resolved',
-                onPressed: () => _confirmResolve(context),
-              ),
+              child: canResolve
+                  ? PrimaryButton(
+                      label: 'Mark as resolved',
+                      onPressed: () => _confirmResolve(context, uid!),
+                    )
+                  : const Text(
+                      'Only the person who reported this or an admin can '
+                      'mark it as resolved.',
+                      style: AppTextStyles.itemSubtitle,
+                      textAlign: TextAlign.center,
+                    ),
             ),
           ],
         ),
