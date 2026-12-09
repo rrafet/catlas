@@ -1,36 +1,33 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
-import '../../data/placeholder_data.dart';
 import '../../models/station.dart';
+import '../../providers/station_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/hours_text.dart';
 import 'station_detail_screen.dart';
 
-class StationsScreen extends StatefulWidget {
+class StationsScreen extends StatelessWidget {
   const StationsScreen({super.key});
 
-  @override
-  State<StationsScreen> createState() => _StationsScreenState();
-}
-
-class _StationsScreenState extends State<StationsScreen> {
   static const double _timerWidth = 64;
 
-  Future<void> _openStation(Station station) async {
-    await Navigator.push(
+  void _openStation(BuildContext context, Station station) {
+    Navigator.push(
       context,
       MaterialPageRoute(
         builder: (context) => StationDetailScreen(station: station),
       ),
     );
-    // A refill logged on the detail screen changes the timers.
-    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
+    final stationProvider = context.watch<StationProvider>();
+    final stations = stationProvider.stations;
+
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -46,63 +43,97 @@ class _StationsScreenState extends State<StationsScreen> {
               style: AppTextStyles.itemSubtitle,
             ),
             const SizedBox(height: AppSpacing.large),
-            // Column titles
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '${placeholderStations.length} STATIONS',
-                    style: AppTextStyles.label,
+            if (stationProvider.isLoading)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: AppSpacing.large),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (stationProvider.error != null)
+              _Message(text: stationProvider.error!)
+            else if (stations.isEmpty)
+              const _Message(text: 'No stations yet.')
+            else ...[
+              // Column titles
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${stations.length} STATIONS',
+                      style: AppTextStyles.label,
+                    ),
                   ),
-                ),
-                const SizedBox(
-                  width: _timerWidth,
-                  child: Text('Food', style: AppTextStyles.itemSubtitle),
-                ),
-                const SizedBox(
-                  width: _timerWidth,
-                  child: Text('Water', style: AppTextStyles.itemSubtitle),
-                ),
-              ],
-            ),
-            const Divider(),
-            // List
-            for (final station in placeholderStations) ...[
-              InkWell(
-                onTap: () => _openStation(station),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: AppSpacing.small,
+                  const SizedBox(
+                    width: _timerWidth,
+                    child: Text('Food', style: AppTextStyles.itemSubtitle),
                   ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(station.name, style: AppTextStyles.itemTitle),
-                            Text(
-                              station.area,
-                              style: AppTextStyles.itemSubtitle,
-                            ),
-                          ],
-                        ),
-                      ),
-                      SizedBox(
-                        width: _timerWidth,
-                        child: HoursText(hours: station.foodHours),
-                      ),
-                      SizedBox(
-                        width: _timerWidth,
-                        child: HoursText(hours: station.waterHours),
-                      ),
-                    ],
+                  const SizedBox(
+                    width: _timerWidth,
+                    child: Text('Water', style: AppTextStyles.itemSubtitle),
                   ),
-                ),
+                ],
               ),
-              const Divider(color: AppColors.divider),
+              const Divider(),
+              // List
+              for (final station in stations) ...[
+                InkWell(
+                  onTap: () => _openStation(context, station),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.small,
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                station.name,
+                                style: AppTextStyles.itemTitle,
+                              ),
+                              Text(
+                                station.area,
+                                style: AppTextStyles.itemSubtitle,
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(
+                          width: _timerWidth,
+                          child: HoursText(hours: station.foodHours),
+                        ),
+                        SizedBox(
+                          width: _timerWidth,
+                          child: HoursText(hours: station.waterHours),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Divider(color: AppColors.divider),
+              ],
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Message extends StatelessWidget {
+  const _Message({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.large),
+      child: Center(
+        child: Text(
+          text,
+          style: AppTextStyles.itemSubtitle,
+          textAlign: TextAlign.center,
         ),
       ),
     );
