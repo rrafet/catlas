@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../models/refill.dart';
 import '../models/station.dart';
 import '../services/station_service.dart';
 
@@ -41,6 +42,12 @@ class StationProvider extends ChangeNotifier {
     }
     return null;
   }
+
+  Stream<List<Refill>> watchRefills(String stationId) =>
+      _service.watchRefills(stationId);
+
+  Future<void> logRefill(Station station, Refill refill) =>
+      _service.logRefill(station.id, refill);
 
   @override
   void dispose() {
