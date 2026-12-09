@@ -3,7 +3,10 @@ import 'package:provider/provider.dart';
 
 import '../../data/placeholder_data.dart';
 import '../../models/cat.dart';
+import '../../models/sighting.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/cat_provider.dart';
+import '../../services/sighting_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -25,6 +28,8 @@ class _NewSightingScreenState extends State<NewSightingScreen> {
   String? _location;
   DateTime _time = DateTime.now();
   bool _submitted = false;
+  bool _saving = false;
+  final SightingService _service = SightingService();
 
   @override
   void initState() {
@@ -96,19 +101,39 @@ class _NewSightingScreenState extends State<NewSightingScreen> {
     }
   }
 
-  void _save() {
+  Future<void> _save() async {
     setState(() => _submitted = true);
     if (_location == null || _timeInFuture) return;
 
-    final cat = _cat;
-    // An older sighting must not replace a newer one.
-    final lastSeenAt = cat?.lastSeenAt;
-    if (cat != null && (lastSeenAt == null || _time.isAfter(lastSeenAt))) {
-      cat.lastSeenAt = _time;
-      cat.lastSeenPlace = _location!;
-      cat.mapPosition = campusSpots[_location]!;
+    final sighting = Sighting(
+      id: '',
+      catId: _cat?.id,
+      place: _location!,
+      mapPosition: campusSpots[_location],
+      seenAt: _time,
+      byUid: context.read<AuthProvider>().user!.uid,
+      createdAt: DateTime.now(),
+    );
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _saving = true);
+    try {
+      await _service.addSighting(sighting);
+      navigator.pop();
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Sighting saved')));
+    } catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Could not save the sighting. Try again.'),
+          ),
+        );
+      if (mounted) setState(() => _saving = false);
     }
-    Navigator.pop(context);
   }
 
   @override
@@ -237,7 +262,11 @@ class _NewSightingScreenState extends State<NewSightingScreen> {
             // Action
             Padding(
               padding: const EdgeInsets.all(AppSpacing.pagePadding),
-              child: PrimaryButton(label: 'Save sighting', onPressed: _save),
+              child: PrimaryButton(
+                label: 'Save sighting',
+                isLoading: _saving,
+                onPressed: _save,
+              ),
             ),
           ],
         ),
