@@ -8,6 +8,7 @@ import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/cat_provider.dart';
 import 'providers/report_provider.dart';
+import 'providers/station_provider.dart';
 import 'theme/app_theme.dart';
 
 Future<void> main() async {
@@ -19,6 +20,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (context) => AuthProvider()),
         ChangeNotifierProvider(create: (context) => CatProvider()),
         ChangeNotifierProvider(create: (context) => ReportProvider()),
+        ChangeNotifierProvider(create: (context) => StationProvider()),
       ],
       child: const CatlasApp(),
     ),
