@@ -174,7 +174,7 @@ class ReportDetailScreen extends StatelessWidget {
               child: canResolve
                   ? PrimaryButton(
                       label: 'Mark as resolved',
-                      onPressed: () => _confirmResolve(context, uid!),
+                      onPressed: () => _confirmResolve(context, uid),
                     )
                   : const Text(
                       'Only the person who reported this or an admin can '
