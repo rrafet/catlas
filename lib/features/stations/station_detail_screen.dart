@@ -13,13 +13,6 @@ import '../../widgets/primary_button.dart';
 
 const List<String> _refillTypes = ['Food', 'Water', 'Both'];
 
-// Sample history rows until refills are stored.
-const List<(String, String)> _history = [
-  ('Water · Cansu', 'Today 15:30'),
-  ('Food · Ecem', 'Today 07:30'),
-  ('Food and water · Hakan', 'Yesterday 19:10'),
-];
-
 class StationDetailScreen extends StatefulWidget {
   const StationDetailScreen({super.key, required this.station});
 
@@ -32,6 +25,23 @@ class StationDetailScreen extends StatefulWidget {
 class _StationDetailScreenState extends State<StationDetailScreen> {
   String _refillType = 'Food';
   bool _saving = false;
+  late final Stream<List<Refill>> _refills;
+
+  @override
+  void initState() {
+    super.initState();
+    _refills = context.read<StationProvider>().watchRefills(widget.station.id);
+  }
+
+  String _refillTime(DateTime time) {
+    final now = DateTime.now();
+    final hour = time.hour.toString().padLeft(2, '0');
+    final minute = time.minute.toString().padLeft(2, '0');
+    final yesterday = now.subtract(const Duration(days: 1));
+    if (DateUtils.isSameDay(time, now)) return 'Today $hour:$minute';
+    if (DateUtils.isSameDay(time, yesterday)) return 'Yesterday $hour:$minute';
+    return '${time.day}/${time.month} $hour:$minute';
+  }
 
   Station _currentStation() {
     return context.read<StationProvider>().stationById(widget.station.id) ??
@@ -196,22 +206,56 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                   // History
                   const Text('HISTORY', style: AppTextStyles.label),
                   const SizedBox(height: AppSpacing.small),
-                  for (final (action, time) in _history) ...[
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: AppSpacing.small,
-                      ),
-                      child: Row(
+                  StreamBuilder<List<Refill>>(
+                    stream: _refills,
+                    builder: (context, snapshot) {
+                      if (snapshot.hasError) {
+                        return const Text(
+                          'Could not load the history.',
+                          style: AppTextStyles.itemSubtitle,
+                        );
+                      }
+                      if (!snapshot.hasData) {
+                        return const Padding(
+                          padding: EdgeInsets.all(AppSpacing.medium),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
+                      final refills = snapshot.data!;
+                      if (refills.isEmpty) {
+                        return const Text(
+                          'No refills logged yet.',
+                          style: AppTextStyles.itemSubtitle,
+                        );
+                      }
+                      return Column(
                         children: [
-                          Expanded(
-                            child: Text(action, style: AppTextStyles.body),
-                          ),
-                          Text(time, style: AppTextStyles.itemSubtitle),
+                          for (final refill in refills) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                vertical: AppSpacing.small,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      '${refill.typeText} · ${refill.byName}',
+                                      style: AppTextStyles.body,
+                                    ),
+                                  ),
+                                  Text(
+                                    _refillTime(refill.createdAt),
+                                    style: AppTextStyles.itemSubtitle,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Divider(color: AppColors.divider),
+                          ],
                         ],
-                      ),
-                    ),
-                    const Divider(color: AppColors.divider),
-                  ],
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
