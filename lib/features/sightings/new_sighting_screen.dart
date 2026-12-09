@@ -43,6 +43,14 @@ class _NewSightingScreenState extends State<NewSightingScreen> {
         child: ListView(
           shrinkWrap: true,
           children: [
+            if (cats.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(AppSpacing.pagePadding),
+                child: Text(
+                  'No cats to choose from yet.',
+                  style: AppTextStyles.itemSubtitle,
+                ),
+              ),
             for (final cat in cats)
               ListTile(
                 leading: CatPhoto(photo: cat.photoUrl, size: 40),
