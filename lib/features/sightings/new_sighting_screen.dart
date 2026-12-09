@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../data/placeholder_data.dart';
 import '../../models/cat.dart';
+import '../../providers/cat_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -33,6 +35,7 @@ class _NewSightingScreenState extends State<NewSightingScreen> {
   bool get _timeInFuture => _time.isAfter(DateTime.now());
 
   Future<void> _chooseCat() async {
+    final cats = context.read<CatProvider>().cats;
     final cat = await showModalBottomSheet<Cat>(
       context: context,
       showDragHandle: true,
@@ -40,7 +43,7 @@ class _NewSightingScreenState extends State<NewSightingScreen> {
         child: ListView(
           shrinkWrap: true,
           children: [
-            for (final cat in placeholderCats)
+            for (final cat in cats)
               ListTile(
                 leading: CatPhoto(photo: cat.photoUrl, size: 40),
                 title: Text(cat.name, style: AppTextStyles.itemTitle),
