@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../models/refill.dart';
 import '../../models/station.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/station_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
@@ -29,6 +31,7 @@ class StationDetailScreen extends StatefulWidget {
 
 class _StationDetailScreenState extends State<StationDetailScreen> {
   String _refillType = 'Food';
+  bool _saving = false;
 
   Station _currentStation() {
     return context.read<StationProvider>().stationById(widget.station.id) ??
@@ -73,19 +76,35 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
         ],
       ),
     );
-    if (confirmed != true) return;
+    if (confirmed != true || !mounted) return;
 
-    // Only the selected timer(s) start over.
-    setState(() {
-      if (_refillType != 'Water') {
-        station.lastFoodAt = DateTime.now();
-        station.lastFoodBy = 'You';
-      }
-      if (_refillType != 'Food') {
-        station.lastWaterAt = DateTime.now();
-        station.lastWaterBy = 'You';
-      }
-    });
+    final auth = context.read<AuthProvider>();
+    final name = auth.firstName.isEmpty ? 'Someone' : auth.firstName;
+    final refill = Refill(
+      id: '',
+      type: _refillType.toLowerCase(),
+      byUid: auth.user!.uid,
+      byName: name,
+      createdAt: DateTime.now(),
+    );
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() => _saving = true);
+    try {
+      await context.read<StationProvider>().logRefill(station, refill);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(content: Text('Refill logged at ${station.name}')),
+        );
+    } catch (e) {
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Could not log the refill. Try again.')),
+        );
+    }
+    if (mounted) setState(() => _saving = false);
   }
 
   @override
@@ -201,6 +220,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
               padding: const EdgeInsets.all(AppSpacing.pagePadding),
               child: PrimaryButton(
                 label: 'Log refill',
+                isLoading: _saving,
                 onPressed: _confirmRefill,
               ),
             ),
