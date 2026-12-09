@@ -100,11 +100,15 @@ class StationsScreen extends StatelessWidget {
                         ),
                         SizedBox(
                           width: _timerWidth,
-                          child: HoursText(hours: station.foodHours),
+                          child: station.lastFoodAt == null
+                              ? const _NoRefill()
+                              : HoursText(hours: station.foodHours),
                         ),
                         SizedBox(
                           width: _timerWidth,
-                          child: HoursText(hours: station.waterHours),
+                          child: station.lastWaterAt == null
+                              ? const _NoRefill()
+                              : HoursText(hours: station.waterHours),
                         ),
                       ],
                     ),
@@ -137,5 +141,14 @@ class _Message extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+class _NoRefill extends StatelessWidget {
+  const _NoRefill();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Text('No refill yet', style: AppTextStyles.itemSubtitle);
   }
 }
