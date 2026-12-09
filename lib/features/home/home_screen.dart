@@ -8,6 +8,9 @@ import '../../models/cat.dart';
 import '../../models/report.dart';
 import '../../models/station.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/cat_provider.dart';
+import '../../providers/report_provider.dart';
+import '../../providers/station_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -44,35 +47,36 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {});
   }
 
-  Future<void> _openReport(Report report) async {
-    final resolved = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(
-        builder: (context) => ReportDetailScreen(report: report),
-      ),
-    );
-    if (!mounted) return;
-    setState(() {
-      if (resolved == true) placeholderReports.remove(report);
-    });
+  void _openReport(Report report) {
+    _open(ReportDetailScreen(report: report));
+  }
+
+  // How long a station has waited for its oldest refill. A station that was
+  // never refilled comes first.
+  int _waitingHours(Station station) {
+    if (station.lastFoodAt == null || station.lastWaterAt == null) {
+      return 1 << 30;
+    }
+    return max(station.foodHours, station.waterHours);
   }
 
   @override
   Widget build(BuildContext context) {
     final firstName = context.watch<AuthProvider>().firstName;
-    final stations = [...placeholderStations]
-      ..sort(
-        (a, b) => max(
-          b.foodHours,
-          b.waterHours,
-        ).compareTo(max(a.foodHours, a.waterHours)),
-      );
-    final cats = [...placeholderCats]
-      ..sort(
-        (a, b) => (b.lastSeenAt ?? DateTime(0)).compareTo(
-          a.lastSeenAt ?? DateTime(0),
-        ),
-      );
+
+    // Live data from Firestore through the providers. Home redraws by itself
+    // when any of them changes.
+    final reportProvider = context.watch<ReportProvider>();
+    final stationProvider = context.watch<StationProvider>();
+    final catProvider = context.watch<CatProvider>();
+
+    // Open reports, newest first (already sorted by ReportService).
+    final reports = reportProvider.reports;
+    final stations = [...stationProvider.stations]
+      ..sort((a, b) => _waitingHours(b).compareTo(_waitingHours(a)));
+    final cats =
+        catProvider.cats.where((cat) => cat.lastSeenAt != null).toList()
+          ..sort((a, b) => b.lastSeenAt!.compareTo(a.lastSeenAt!));
 
     return Scaffold(
       body: SafeArea(
@@ -114,14 +118,21 @@ class _HomeScreenState extends State<HomeScreen> {
                     label: 'Needs help',
                     trailing: TextButton(
                       onPressed: widget.onSeeAllReports,
-                      child: Text('All ${placeholderReports.length}'),
+                      child: Text('All ${reports.length}'),
                     ),
                   ),
-                  for (final report in placeholderReports)
-                    _ReportRow(
-                      report: report,
-                      onTap: () => _openReport(report),
-                    ),
+                  if (reportProvider.isLoading)
+                    const _SectionLoading()
+                  else if (reportProvider.error != null)
+                    _SectionMessage(text: reportProvider.error!)
+                  else if (reports.isEmpty)
+                    const _SectionMessage(text: 'No cats need help right now')
+                  else
+                    for (final report in reports.take(3))
+                      _ReportRow(
+                        report: report,
+                        onTap: () => _openReport(report),
+                      ),
                   const SizedBox(height: AppSpacing.large),
                   // Check next
                   const SectionHeader(
@@ -131,31 +142,46 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: AppTextStyles.itemSubtitle,
                     ),
                   ),
-                  for (final station in stations.take(3))
-                    _StationRow(
-                      station: station,
-                      onTap: () => _open(StationDetailScreen(station: station)),
-                    ),
+                  if (stationProvider.isLoading)
+                    const _SectionLoading()
+                  else if (stationProvider.error != null)
+                    _SectionMessage(text: stationProvider.error!)
+                  else if (stations.isEmpty)
+                    const _SectionMessage(text: 'No feeding stations yet')
+                  else
+                    for (final station in stations.take(3))
+                      _StationRow(
+                        station: station,
+                        onTap: () =>
+                            _open(StationDetailScreen(station: station)),
+                      ),
                   const SizedBox(height: AppSpacing.large),
                   // Recently seen
                   const SectionHeader(label: 'Recently seen'),
                   const SizedBox(height: AppSpacing.small),
-                  SizedBox(
-                    height: AppSpacing.photoTile,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      itemCount: cats.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(width: AppSpacing.small),
-                      itemBuilder: (context, index) => GestureDetector(
-                        onTap: () => _open(CatProfileScreen(cat: cats[index])),
-                        child: CatPhoto(
-                          photo: cats[index].photoUrl,
-                          size: AppSpacing.photoTile,
+                  if (catProvider.isLoading)
+                    const _SectionLoading()
+                  else if (catProvider.error != null)
+                    _SectionMessage(text: catProvider.error!)
+                  else if (cats.isEmpty)
+                    const _SectionMessage(text: 'No sightings yet')
+                  else
+                    SizedBox(
+                      height: AppSpacing.photoTile,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: min(cats.length, 10),
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(width: AppSpacing.small),
+                        itemBuilder: (context, index) => GestureDetector(
+                          onTap: () => _open(CatProfileScreen(cat: cats[index])),
+                          child: CatPhoto(
+                            photo: cats[index].photoUrl,
+                            size: AppSpacing.photoTile,
+                          ),
                         ),
                       ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -189,6 +215,32 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _SectionLoading extends StatelessWidget {
+  const _SectionLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(vertical: AppSpacing.medium),
+      child: Center(child: CircularProgressIndicator()),
+    );
+  }
+}
+
+class _SectionMessage extends StatelessWidget {
+  const _SectionMessage({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.medium),
+      child: Text(text, style: AppTextStyles.itemSubtitle),
     );
   }
 }
@@ -261,7 +313,12 @@ class _StationRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isFood = station.foodHours >= station.waterHours;
+    // Show whichever of food and water has waited longer.
+    final isFood = station.lastFoodAt == null ||
+        (station.lastWaterAt != null &&
+            station.foodHours >= station.waterHours);
+    final neverRefilled =
+        isFood ? station.lastFoodAt == null : station.lastWaterAt == null;
 
     return Column(
       children: [
@@ -283,9 +340,12 @@ class _StationRow extends StatelessWidget {
                     ],
                   ),
                 ),
-                HoursText(
-                  hours: isFood ? station.foodHours : station.waterHours,
-                ),
+                if (neverRefilled)
+                  const Text('No refill yet', style: AppTextStyles.itemSubtitle)
+                else
+                  HoursText(
+                    hours: isFood ? station.foodHours : station.waterHours,
+                  ),
               ],
             ),
           ),
