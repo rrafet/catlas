@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 import '../../models/station.dart';
+import '../../providers/station_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
@@ -28,8 +30,13 @@ class StationDetailScreen extends StatefulWidget {
 class _StationDetailScreenState extends State<StationDetailScreen> {
   String _refillType = 'Food';
 
+  Station _currentStation() {
+    return context.read<StationProvider>().stationById(widget.station.id) ??
+        widget.station;
+  }
+
   Future<void> _confirmRefill() async {
-    final station = widget.station;
+    final station = _currentStation();
     final what = _refillType == 'Both'
         ? 'food and water'
         : _refillType.toLowerCase();
@@ -83,7 +90,10 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final station = widget.station;
+    // take the latest version from firestore, fall back to the one we got
+    final station =
+        context.watch<StationProvider>().stationById(widget.station.id) ??
+        widget.station;
 
     return Scaffold(
       appBar: AppBar(),
@@ -111,6 +121,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                       Expanded(
                         child: _Timer(
                           label: 'FOOD',
+                          time: station.lastFoodAt,
                           hours: station.foodHours,
                           by: station.foodBy,
                         ),
@@ -119,6 +130,7 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
                       Expanded(
                         child: _Timer(
                           label: 'WATER',
+                          time: station.lastWaterAt,
                           hours: station.waterHours,
                           by: station.waterBy,
                         ),
@@ -200,9 +212,15 @@ class _StationDetailScreenState extends State<StationDetailScreen> {
 }
 
 class _Timer extends StatelessWidget {
-  const _Timer({required this.label, required this.hours, required this.by});
+  const _Timer({
+    required this.label,
+    required this.time,
+    required this.hours,
+    required this.by,
+  });
 
   final String label;
+  final DateTime? time;
   final int hours;
   final String by;
 
@@ -212,8 +230,12 @@ class _Timer extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: AppTextStyles.label),
-        HoursText(hours: hours, fontSize: 48),
-        Text(by, style: AppTextStyles.itemSubtitle),
+        if (time == null)
+          const Text('No refill yet', style: AppTextStyles.body)
+        else ...[
+          HoursText(hours: hours, fontSize: 48),
+          Text(by, style: AppTextStyles.itemSubtitle),
+        ],
       ],
     );
   }
