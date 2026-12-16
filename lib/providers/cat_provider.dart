@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../models/cat.dart';
+import '../models/sighting.dart';
 import '../services/cat_service.dart';
+import '../services/sighting_service.dart';
 
 class CatProvider extends ChangeNotifier {
   CatProvider() {
@@ -23,6 +25,7 @@ class CatProvider extends ChangeNotifier {
   }
 
   final CatService _service = CatService();
+  final SightingService _sightingService = SightingService();
   late final StreamSubscription<List<Cat>> _subscription;
 
   List<Cat> _cats = [];
@@ -32,6 +35,9 @@ class CatProvider extends ChangeNotifier {
   List<Cat> get cats => _cats;
   bool get isLoading => _isLoading;
   String? get error => _error;
+
+  Stream<List<Sighting>> watchSightings(String catId) =>
+      _sightingService.watchSightings(catId);
 
   Future<void> addCat(Cat cat) => _service.addCat(cat);
 
