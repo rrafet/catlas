@@ -23,41 +23,38 @@ class CatProfileScreen extends StatefulWidget {
 
 class _CatProfileScreenState extends State<CatProfileScreen> {
   // take the latest version from the provider so new sightings show up here
-  Cat get _cat {
-    final cats = context.watch<CatProvider>().cats;
+  Cat _latest(List<Cat> cats) {
     for (final cat in cats) {
       if (cat.id == widget.cat.id) return cat;
     }
     return widget.cat;
   }
 
-  Future<void> _logSighting() async {
-    await Navigator.push(
+  void _logSighting() {
+    final cat = _latest(context.read<CatProvider>().cats);
+    Navigator.push(
       context,
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (context) => NewSightingScreen(initialCat: widget.cat),
+        builder: (context) => NewSightingScreen(initialCat: cat),
       ),
     );
-    if (!mounted) return;
-    setState(() {});
   }
 
-  Future<void> _edit() async {
-    await Navigator.push(
+  void _edit() {
+    final cat = _latest(context.read<CatProvider>().cats);
+    Navigator.push(
       context,
       MaterialPageRoute(
         fullscreenDialog: true,
-        builder: (context) => AddEditCatScreen(cat: widget.cat),
+        builder: (context) => AddEditCatScreen(cat: cat),
       ),
     );
-    if (!mounted) return;
-    setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
-    final cat = _cat;
+    final cat = _latest(context.watch<CatProvider>().cats);
     final photoSize =
         MediaQuery.sizeOf(context).width - AppSpacing.pagePadding * 2;
 
