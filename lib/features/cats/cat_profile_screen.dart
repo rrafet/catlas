@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../models/cat.dart';
+import '../../models/sighting.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cat_provider.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/cat_photo.dart';
@@ -22,6 +24,14 @@ class CatProfileScreen extends StatefulWidget {
 }
 
 class _CatProfileScreenState extends State<CatProfileScreen> {
+  late final Stream<List<Sighting>> _sightings;
+
+  @override
+  void initState() {
+    super.initState();
+    _sightings = context.read<CatProvider>().watchSightings(widget.cat.id);
+  }
+
   // take the latest version from the provider so new sightings show up here
   Cat _latest(List<Cat> cats) {
     for (final cat in cats) {
@@ -93,6 +103,61 @@ class _CatProfileScreenState extends State<CatProfileScreen> {
                           : 'Last seen ${timeAgo(cat.lastSeenAt!)} near ${cat.lastSeenPlace}.',
                       style: AppTextStyles.body,
                     ),
+                    const SizedBox(height: AppSpacing.large),
+                    // Sightings
+                    const Text('RECENT SIGHTINGS', style: AppTextStyles.label),
+                    const SizedBox(height: AppSpacing.small),
+                    StreamBuilder<List<Sighting>>(
+                      stream: _sightings,
+                      builder: (context, snapshot) {
+                        if (snapshot.hasError) {
+                          return const Text(
+                            'Could not load the sightings.',
+                            style: AppTextStyles.itemSubtitle,
+                          );
+                        }
+                        if (!snapshot.hasData) {
+                          return const Padding(
+                            padding: EdgeInsets.all(AppSpacing.medium),
+                            child: Center(child: CircularProgressIndicator()),
+                          );
+                        }
+                        final sightings = snapshot.data!;
+                        if (sightings.isEmpty) {
+                          return const Text(
+                            'No sightings logged yet.',
+                            style: AppTextStyles.itemSubtitle,
+                          );
+                        }
+                        return Column(
+                          children: [
+                            for (final sighting in sightings) ...[
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: AppSpacing.small,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        sighting.place,
+                                        style: AppTextStyles.body,
+                                      ),
+                                    ),
+                                    Text(
+                                      timeAgo(sighting.seenAt),
+                                      style: AppTextStyles.itemSubtitle,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const Divider(color: AppColors.divider),
+                            ],
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.medium),
                   ],
                 ),
               ),
