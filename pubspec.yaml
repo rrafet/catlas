@@ -62,7 +62,7 @@ flutter:
 
   assets:
     - assets/images/catlas_icon.png
-    - assets/images/campus_map.png
+    - assets/images/campus_map.webp
 
   fonts:
     - family: Inter

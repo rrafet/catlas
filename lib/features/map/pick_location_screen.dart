@@ -17,7 +17,7 @@ class PickLocationScreen extends StatefulWidget {
 class _PickLocationScreenState extends State<PickLocationScreen> {
   static const double _pinSize = 40;
 
-  Offset _pin = campusSpots['Campus Centre']!;
+  Offset _pin = campusSpots['UC']!;
 
   String get _nearestSpot {
     String nearest = campusSpots.keys.first;
