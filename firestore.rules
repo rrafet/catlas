@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == "admin";
+    }
+
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == "member";
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["role"]);
+      allow delete: if false;
+    }
+
+    match /cats/{catId} {
+      allow read: if signedIn();
+      allow create, delete: if signedIn() && isAdmin();
+      allow update: if signedIn()
+        && (onlyChanges(["lastSeenAt", "lastSeenPlace", "mapPosition"]) || isAdmin());
+    }
+
+    match /stations/{stationId} {
+      allow read: if signedIn();
+      allow create, delete: if signedIn() && isAdmin();
+      allow update: if signedIn()
+        && onlyChanges(["lastFoodAt", "lastFoodBy", "lastWaterAt", "lastWaterBy"]);
+
+      match /refills/{refillId} {
+        allow read: if signedIn();
+        allow create: if signedIn() && request.resource.data.byUid == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+
+    match /sightings/{sightingId} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.byUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /reports/{reportId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.authorUid == request.auth.uid
+        && request.resource.data.status == "open";
+      allow update: if signedIn()
+        && (resource.data.authorUid == request.auth.uid || isAdmin())
+        && onlyChanges(["status", "resolvedAt", "resolvedBy"])
+        && request.resource.data.status == "resolved"
+        && request.resource.data.resolvedBy == request.auth.uid
+        && request.resource.data.resolvedAt == request.time;
+      allow delete: if false;
+    }
+  }
+}

@@ -15,28 +15,36 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (context) => AuthProvider()),
-        ChangeNotifierProvider(create: (context) => CatProvider()),
-        ChangeNotifierProvider(create: (context) => ReportProvider()),
-        ChangeNotifierProvider(create: (context) => StationProvider()),
-      ],
+    ChangeNotifierProvider(
+      create: (context) => AuthProvider(),
       child: const CatlasApp(),
     ),
   );
 }
+
+final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
 
 class CatlasApp extends StatelessWidget {
   const CatlasApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Catlas',
-      theme: AppTheme.light,
-      debugShowCheckedModeBanner: false,
-      home: const AuthGate(),
+    final uid = context.watch<AuthProvider>().user?.uid;
+    // New uid rebuilds the data providers; the navigator key keeps the route stack.
+    return MultiProvider(
+      key: ValueKey(uid),
+      providers: [
+        ChangeNotifierProvider(create: (context) => CatProvider()),
+        ChangeNotifierProvider(create: (context) => ReportProvider()),
+        ChangeNotifierProvider(create: (context) => StationProvider()),
+      ],
+      child: MaterialApp(
+        navigatorKey: _navigatorKey,
+        title: 'Catlas',
+        theme: AppTheme.light,
+        debugShowCheckedModeBanner: false,
+        home: const AuthGate(),
+      ),
     );
   }
 }
