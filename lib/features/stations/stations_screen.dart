@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +16,14 @@ class StationsScreen extends StatelessWidget {
 
   static const double _timerWidth = 64;
 
+  // never refilled stations go first, then the longest wait
+  int _waitingHours(Station station) {
+    if (station.lastFoodAt == null || station.lastWaterAt == null) {
+      return 1 << 30;
+    }
+    return max(station.foodHours, station.waterHours);
+  }
+
   void _openStation(BuildContext context, Station station) {
     Navigator.push(
       context,
@@ -26,7 +36,8 @@ class StationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stationProvider = context.watch<StationProvider>();
-    final stations = stationProvider.stations;
+    final stations = [...stationProvider.stations]
+      ..sort((a, b) => _waitingHours(b).compareTo(_waitingHours(a)));
 
     return Scaffold(
       body: SafeArea(
