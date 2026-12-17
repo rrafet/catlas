@@ -21,6 +21,11 @@ The initial cat records and photos will be imported from our existing campus cat
 ## Optional Features
 
 - Follow cats through a personal "My Tracked Cats" list
+- View a cat's sighting history on a map
+- Get notifications for new health reports
+- Browse adoption and foster listings
+- Keep private health records for personal pets
+- Belong to more than one organization
 
 ## Tech Stack
 
