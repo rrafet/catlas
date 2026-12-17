@@ -1,5 +1,5 @@
 name: catlas
-description: "A new Flutter project."
+description: "Catlas (Campus Cat Care Network) helps students and staff coordinate the care of stray cats on campus."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
