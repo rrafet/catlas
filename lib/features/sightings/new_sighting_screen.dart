@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../../data/placeholder_data.dart';
+import '../../data/campus.dart';
 import '../../models/cat.dart';
 import '../../models/sighting.dart';
 import '../../providers/auth_provider.dart';
