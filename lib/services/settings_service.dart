@@ -12,4 +12,9 @@ class SettingsService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_zoneKey, zone);
   }
+
+  Future<void> clear() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+  }
 }

@@ -8,7 +8,9 @@ import '../services/cat_service.dart';
 import '../services/sighting_service.dart';
 
 class CatProvider extends ChangeNotifier {
-  CatProvider() {
+  CatProvider({CatService? service, SightingService? sightingService})
+    : _service = service ?? CatService(),
+      _sightingService = sightingService ?? SightingService() {
     _subscription = _service.watchCats().listen(
       (cats) {
         _cats = cats;
@@ -24,8 +26,8 @@ class CatProvider extends ChangeNotifier {
     );
   }
 
-  final CatService _service = CatService();
-  final SightingService _sightingService = SightingService();
+  final CatService _service;
+  final SightingService _sightingService;
   late final StreamSubscription<List<Cat>> _subscription;
 
   List<Cat> _cats = [];

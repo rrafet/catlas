@@ -7,7 +7,8 @@ import '../models/station.dart';
 import '../services/station_service.dart';
 
 class StationProvider extends ChangeNotifier {
-  StationProvider() {
+  StationProvider({StationService? service})
+    : _service = service ?? StationService() {
     _subscription = _service.watchStations().listen(
       (stations) {
         _stations = stations;
@@ -24,7 +25,7 @@ class StationProvider extends ChangeNotifier {
     );
   }
 
-  final StationService _service = StationService();
+  final StationService _service;
   late final StreamSubscription<List<Station>> _subscription;
 
   List<Station> _stations = [];

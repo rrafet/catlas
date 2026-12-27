@@ -2,13 +2,17 @@ import 'package:flutter/foundation.dart';
 
 import '../models/app_user.dart';
 import '../services/auth_service.dart';
+import '../services/settings_service.dart';
 
 class AuthProvider extends ChangeNotifier {
-  AuthProvider() {
+  AuthProvider({AuthService? service, SettingsService? settings})
+    : _service = service ?? AuthService(),
+      _settings = settings ?? SettingsService() {
     _restore();
   }
 
-  final AuthService _service = AuthService();
+  final AuthService _service;
+  final SettingsService _settings;
 
   AppUser? _user;
   bool _isLoading = true;
@@ -59,6 +63,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> signOut() async {
     await _service.signOut();
+    await _settings.clear();
     _user = null;
     notifyListeners();
   }

@@ -6,7 +6,8 @@ import '../models/report.dart';
 import '../services/report_service.dart';
 
 class ReportProvider extends ChangeNotifier {
-  ReportProvider() {
+  ReportProvider({ReportService? service})
+    : _service = service ?? ReportService() {
     _subscription = _service.watchOpenReports().listen(
       (reports) {
         _reports = reports;
@@ -22,7 +23,7 @@ class ReportProvider extends ChangeNotifier {
     );
   }
 
-  final ReportService _service = ReportService();
+  final ReportService _service;
   late final StreamSubscription<List<Report>> _subscription;
 
   List<Report> _reports = [];
