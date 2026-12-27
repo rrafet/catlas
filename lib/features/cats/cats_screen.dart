@@ -70,20 +70,18 @@ class _CatsScreenState extends State<CatsScreen> {
         .toList();
   }
 
-  Future<void> _removeCat(Cat cat) async {
+  void _removeCat(Cat cat) {
     final messenger = ScaffoldMessenger.of(context);
-    try {
-      await context.read<CatProvider>().deleteCat(cat);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('${cat.name} removed')));
-    } catch (_) {
+    context.read<CatProvider>().deleteCat(cat).catchError((Object _) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           SnackBar(content: Text('Could not remove ${cat.name}. Try again.')),
         );
-    }
+    });
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text('${cat.name} removed')));
   }
 
   void _openProfile(Cat cat) {

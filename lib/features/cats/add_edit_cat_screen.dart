@@ -71,29 +71,25 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
     final provider = context.read<CatProvider>();
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _isSaving = true);
-    try {
-      if (oldCat == null) {
-        await provider.addCat(cat);
-      } else {
-        await provider.updateCat(cat);
-        // The open profile still holds the old object.
-        oldCat
-          ..name = cat.name
-          ..zone = cat.zone
-          ..coat = cat.coat
-          ..description = cat.description
-          ..photoUrl = cat.photoUrl;
-      }
-      if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('${cat.name} saved')));
-      Navigator.pop(context);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _isSaving = false);
+    final save = oldCat == null
+        ? provider.addCat(cat)
+        : provider.updateCat(cat);
+    save.catchError((Object _) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not save the cat. Try again.')),
+        SnackBar(content: Text('Could not save ${cat.name}. Try again.')),
       );
+    });
+    if (oldCat != null) {
+      // The open profile still holds the old object.
+      oldCat
+        ..name = cat.name
+        ..zone = cat.zone
+        ..coat = cat.coat
+        ..description = cat.description
+        ..photoUrl = cat.photoUrl;
     }
+    messenger.showSnackBar(SnackBar(content: Text('${cat.name} saved')));
+    Navigator.pop(context);
   }
 
   Future<void> _remove(Cat cat) async {
@@ -124,18 +120,13 @@ class _AddEditCatScreenState extends State<AddEditCatScreen> {
     final provider = context.read<CatProvider>();
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _isSaving = true);
-    try {
-      await provider.deleteCat(cat);
-      if (!mounted) return;
-      messenger.showSnackBar(SnackBar(content: Text('${cat.name} removed')));
-      Navigator.popUntil(context, (route) => route.isFirst);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _isSaving = false);
+    provider.deleteCat(cat).catchError((Object _) {
       messenger.showSnackBar(
         SnackBar(content: Text('Could not remove ${cat.name}. Try again.')),
       );
-    }
+    });
+    messenger.showSnackBar(SnackBar(content: Text('${cat.name} removed')));
+    Navigator.popUntil(context, (route) => route.isFirst);
   }
 
   @override
