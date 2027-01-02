@@ -72,12 +72,9 @@ class ReportDetailScreen extends StatelessWidget {
     final reports = context.read<ReportProvider>();
     Navigator.pop(context);
 
-    try {
-      await reports.resolveReport(report, uid);
-      messenger
-        ..hideCurrentSnackBar()
-        ..showSnackBar(const SnackBar(content: Text('Report resolved')));
-    } catch (_) {
+    // Not awaited: without a connection Firestore keeps the change and sends
+    // it later, so the confirmation is shown right away.
+    reports.resolveReport(report, uid).catchError((Object _) {
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
@@ -85,7 +82,10 @@ class ReportDetailScreen extends StatelessWidget {
             content: Text('Could not resolve the report. Try again.'),
           ),
         );
-    }
+    });
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Report resolved')));
   }
 
   @override
