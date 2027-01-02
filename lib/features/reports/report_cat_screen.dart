@@ -6,6 +6,7 @@ import '../../models/report.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cat_provider.dart';
 import '../../providers/report_provider.dart';
+import '../../services/settings_service.dart';
 import '../../theme/app_spacing.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_text_field.dart';
@@ -26,6 +27,7 @@ class ReportCatScreen extends StatefulWidget {
 class _ReportCatScreenState extends State<ReportCatScreen> {
   final _formKey = GlobalKey<FormState>();
   final _descriptionController = TextEditingController();
+  final _settings = SettingsService();
 
   Cat? _cat;
   String? _location;
@@ -36,6 +38,16 @@ class _ReportCatScreenState extends State<ReportCatScreen> {
   void initState() {
     super.initState();
     _cat = widget.initialCat;
+    _loadDraft();
+  }
+
+  // Brings back the text the user typed last time but did not send.
+  Future<void> _loadDraft() async {
+    final draft = await _settings.loadReportDraft();
+    if (!mounted || draft == null || _descriptionController.text.isNotEmpty) {
+      return;
+    }
+    _descriptionController.text = draft;
   }
 
   @override
@@ -122,6 +134,7 @@ class _ReportCatScreenState extends State<ReportCatScreen> {
     setState(() => _isSending = true);
     try {
       await context.read<ReportProvider>().addReport(report);
+      _settings.clearReportDraft();
       if (!mounted) return;
       _showSentDialog();
     } catch (_) {
@@ -216,6 +229,7 @@ class _ReportCatScreenState extends State<ReportCatScreen> {
                         label: "What's wrong?",
                         controller: _descriptionController,
                         maxLines: 4,
+                        onChanged: _settings.saveReportDraft,
                         validator: (value) => (value ?? '').trim().length < 10
                             ? 'Tell us a little about what you saw.'
                             : null,
