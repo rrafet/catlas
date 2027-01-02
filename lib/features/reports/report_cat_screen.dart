@@ -108,7 +108,7 @@ class _ReportCatScreenState extends State<ReportCatScreen> {
     return '${firstSentence.substring(0, 40).trim()}…';
   }
 
-  Future<void> _send() async {
+  void _send() {
     if (_isSending) return;
     setState(() => _submitted = true);
     final descriptionValid = _formKey.currentState!.validate();
@@ -132,46 +132,27 @@ class _ReportCatScreenState extends State<ReportCatScreen> {
     );
 
     setState(() => _isSending = true);
-    try {
-      await context.read<ReportProvider>().addReport(report);
-      _settings.clearReportDraft();
-      if (!mounted) return;
-      _showSentDialog();
-    } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
+    final messenger = ScaffoldMessenger.of(context);
+    // Not awaited: without a connection Firestore keeps the report and sends
+    // it later, so waiting here would leave the screen on "Sending…".
+    context.read<ReportProvider>().addReport(report).catchError((Object _) {
+      messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
           const SnackBar(
             content: Text('Could not send the report. Try again.'),
           ),
         );
-    } finally {
-      if (mounted) setState(() => _isSending = false);
-    }
-  }
-
-  void _showSentDialog() {
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Report sent.', style: AppTextStyles.heading),
-        content: const Text(
-          'It now appears in Needs Help.',
-          style: AppTextStyles.itemSubtitle,
+    });
+    _settings.clearReportDraft();
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Report sent. It now appears in Needs Help.'),
         ),
-        actions: [
-          PrimaryButton(
-            label: 'Done',
-            onPressed: () {
-              Navigator.pop(dialogContext);
-              Navigator.pop(context);
-            },
-          ),
-        ],
-      ),
-    );
+      );
+    Navigator.pop(context);
   }
 
   @override
